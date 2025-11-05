@@ -17,7 +17,8 @@ import java.util.List;
 class CashCardController {
     private final CashCardRepository cashCardRepository;
 
-    private CashCardController(CashCardRepository cashCardRepository) {
+    // O construtor não deve ser private — Spring precisa injetar o repositório.
+    public CashCardController(CashCardRepository cashCardRepository) {
         this.cashCardRepository = cashCardRepository;
     }
 
@@ -51,6 +52,21 @@ class CashCardController {
                         pageable.getSortOr(Sort.by(Sort.Direction.ASC, "amount"))
                 ));
         return ResponseEntity.ok(page.getContent());
+    }
+
+    @DeleteMapping("/{id}")
+    private ResponseEntity<Void> deleteCashCard(
+        @PathVariable Long id,
+        Principal principal
+    ) {
+        // Verifica se o cartão pertence ao usuário autenticado
+        if (!cashCardRepository.existsByIdAndOwner(id, principal.getName())) {
+            return ResponseEntity.notFound().build();
+        }
+
+        // Caso exista, deleta o cartão
+        cashCardRepository.deleteById(id);
+        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/{requestedId}")
